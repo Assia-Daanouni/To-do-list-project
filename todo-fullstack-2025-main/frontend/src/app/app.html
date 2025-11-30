@@ -1,0 +1,246 @@
+<div class="container">
+
+  <!-- Header -->
+  <header>
+    <h1>Mes Tâches</h1>
+    <button mat-icon-button (click)="toggleTheme()">
+      <mat-icon>{{ isDark() ? 'light_mode' : 'dark_mode' }}</mat-icon>
+    </button>
+  </header>
+
+  <!-- Ajout avec catégorie -->
+  <section class="add-todo">
+    <input #input type="text" placeholder="Nouvelle tâche..." (keyup.enter)="addTodo(input.value, categorySelect.value); input.value=''">
+    
+    <!-- Sélecteur de catégorie -->
+    <select #categorySelect class="category-select">
+      <option value="">Sans catégorie</option>
+      <option value="Travail">Travail</option>
+      <option value="Maison">Maison</option>
+      <option value="Études">Études</option>
+      <option value="Courses">Courses</option>
+      <option value="Santé">Santé</option>
+      <option value="Loisirs">Loisirs</option>
+      <option value="Personnel">Personnel</option>
+      <option value="Urgent">Urgent</option>
+    </select>
+
+    <button mat-mini-fab color="primary" (click)="addTodo(input.value, categorySelect.value); input.value=''">
+      <mat-icon>add</mat-icon>
+    </button>
+  </section>
+
+  <!-- Filtres par catégorie -->
+  <section class="category-filters">
+    <button 
+      (click)="setCategoryFilter('')"
+      [class.active]="!selectedCategory()">
+      Toutes les catégories
+    </button>
+    <button 
+      (click)="setCategoryFilter('Travail')"
+      [class.active]="selectedCategory() === 'Travail'">
+      Travail
+    </button>
+    <button 
+      (click)="setCategoryFilter('Maison')"
+      [class.active]="selectedCategory() === 'Maison'">
+      Maison
+    </button>
+    <button 
+      (click)="setCategoryFilter('Études')"
+      [class.active]="selectedCategory() === 'Études'">
+      Études
+    </button>
+    <button 
+      (click)="setCategoryFilter('Courses')"
+      [class.active]="selectedCategory() === 'Courses'">
+      Courses
+    </button>
+    <button 
+      (click)="setCategoryFilter('Santé')"
+      [class.active]="selectedCategory() === 'Santé'">
+      Santé
+    </button>
+    <button 
+      (click)="setCategoryFilter('Loisirs')"
+      [class.active]="selectedCategory() === 'Loisirs'">
+      Loisirs
+    </button>
+  </section>
+
+  <!-- Chargement -->
+  @if (isLoading()) {
+    <div class="skeleton" animate.enter="fadeIn"></div>
+    <div class="skeleton" animate.enter="fadeIn"></div>
+    <div class="skeleton" animate.enter="fadeIn"></div>
+  }
+
+  <!-- Liste groupée par catégories -->
+  @else {
+    <section class="todos-by-category">
+      
+      <!-- Si un filtre est actif, afficher seulement cette catégorie -->
+      @if (selectedCategory()) {
+        @if (getTodosByCategory(selectedCategory()!).length > 0) {
+          <div class="category-section">
+            <h3 class="category-title">
+              <mat-icon class="category-icon">{{ getCategoryIcon(selectedCategory()!) }}</mat-icon>
+              {{ selectedCategory() }}
+              <span class="task-count">({{ getTodosByCategory(selectedCategory()!).length }})</span>
+            </h3>
+            <div class="category-tasks">
+              @for (todo of getTodosByCategory(selectedCategory()!); track todo.id) {
+                <article class="todo-item" animate.enter="slideIn" animate.leave="slideOut">
+                  <label class="checkbox">
+                    <input type="checkbox" [checked]="todo.completed" (change)="toggle(todo)">
+                    <span class="checkmark"></span>
+                  </label>
+                  <span [class.completed]="todo.completed">{{ todo.title }}</span>
+                  <div class="todo-actions">
+                    <select 
+                      [value]="todo.category || ''" 
+                      (change)="changeCategory(todo, $event)"
+                      class="category-change">
+                      <option value="">Changer catégorie</option>
+                      <option value="">Sans catégorie</option>
+                      @for (category of getAllCategories(); track category) {
+                        @if (category && category !== selectedCategory()!) {
+                          <option [value]="category">{{ category }}</option>
+                        }
+                      }
+                    </select>
+                    <button mat-icon-button color="warn" (click)="delete(todo.id)">
+                      <mat-icon>delete</mat-icon>
+                    </button>
+                  </div>
+                </article>
+              }
+            </div>
+          </div>
+        }
+      }
+      
+      <!-- Si aucun filtre, afficher toutes les catégories -->
+      @else {
+        
+        <!-- Section Sans Catégorie -->
+        @if (getTodosByCategory('').length > 0) {
+          <div class="category-section">
+            <h3 class="category-title">
+              <mat-icon class="category-icon">folder</mat-icon>
+              Sans Catégorie
+              <span class="task-count">({{ getTodosByCategory('').length }})</span>
+            </h3>
+            <div class="category-tasks">
+              @for (todo of getTodosByCategory(''); track todo.id) {
+                <article class="todo-item" animate.enter="slideIn" animate.leave="slideOut">
+                  <label class="checkbox">
+                    <input type="checkbox" [checked]="todo.completed" (change)="toggle(todo)">
+                    <span class="checkmark"></span>
+                  </label>
+                  <span [class.completed]="todo.completed">{{ todo.title }}</span>
+                  <div class="todo-actions">
+                    <select 
+                      [value]="todo.category || ''" 
+                      (change)="changeCategory(todo, $event)"
+                      class="category-change">
+                      <option value="">Changer catégorie</option>
+                      @for (category of getAllCategories(); track category) {
+                        @if (category) {
+                          <option [value]="category">{{ category }}</option>
+                        }
+                      }
+                    </select>
+                    <button mat-icon-button color="warn" (click)="delete(todo.id)">
+                      <mat-icon>delete</mat-icon>
+                    </button>
+                  </div>
+                </article>
+              }
+            </div>
+          </div>
+        }
+
+        <!-- Sections pour chaque catégorie -->
+        @for (category of getAllCategories(); track category) {
+          @if (category && getTodosByCategory(category).length > 0) {
+            <div class="category-section">
+              <h3 class="category-title">
+                <mat-icon class="category-icon">{{ getCategoryIcon(category) }}</mat-icon>
+                {{ category }}
+                <span class="task-count">({{ getTodosByCategory(category).length }})</span>
+              </h3>
+              <div class="category-tasks">
+                @for (todo of getTodosByCategory(category); track todo.id) {
+                  <article class="todo-item" animate.enter="slideIn" animate.leave="slideOut">
+                    <label class="checkbox">
+                      <input type="checkbox" [checked]="todo.completed" (change)="toggle(todo)">
+                      <span class="checkmark"></span>
+                    </label>
+                    <span [class.completed]="todo.completed">{{ todo.title }}</span>
+                    <div class="todo-actions">
+                      <select 
+                        [value]="todo.category || ''" 
+                        (change)="changeCategory(todo, $event)"
+                        class="category-change">
+                        <option value="">Changer catégorie</option>
+                        <option value="">Sans catégorie</option>
+                        @for (cat of getAllCategories(); track cat) {
+                          @if (cat && cat !== category) {
+                            <option [value]="cat">{{ cat }}</option>
+                          }
+                        }
+                      </select>
+                      <button mat-icon-button color="warn" (click)="delete(todo.id)">
+                        <mat-icon>delete</mat-icon>
+                      </button>
+                    </div>
+                  </article>
+                }
+              </div>
+            </div>
+          }
+        }
+      }
+
+      <!-- Message si aucune tâche -->
+      @if (filteredTodos().length === 0) {
+        <div class="empty" animate.enter="fadeIn">
+          <mat-icon>check_circle</mat-icon>
+          <p>
+            @if (selectedCategory()) {
+              Aucune tâche dans la catégorie "{{ selectedCategory() }}"
+            } @else {
+              Aucune tâche ! Profite de ton temps libre
+            }
+          </p>
+          @if (selectedCategory()) {
+            <button mat-button color="primary" (click)="setCategoryFilter('')">
+              Voir toutes les tâches
+            </button>
+          }
+        </div>
+      }
+
+    </section>
+  }
+
+  <!-- Statistiques -->
+  <footer class="stats-footer">
+    <div class="stats">
+      <span class="stat">{{ todos().length }} tâche(s) totale(s)</span>
+      <span class="stat">{{ completedCount() }} terminée(s)</span>
+      <span class="stat">{{ todos().length - completedCount() }} en cours</span>
+    </div>
+    @if (selectedCategory()) {
+      <div class="category-info">
+        Filtre actif : <strong>{{ selectedCategory() }}</strong>
+        <button mat-button (click)="setCategoryFilter('')">
+          <mat-icon>clear</mat-icon>
+          Effacer le filtre
+        </button>
+      </div>
+    }
+  </footer>
+</div>
